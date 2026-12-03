@@ -2,14 +2,23 @@ package com.sirjames.jamvault.crypto
 
 import android.content.Context
 import com.google.crypto.tink.Aead
+import com.google.crypto.tink.KeyStatus
 import com.google.crypto.tink.KeyTemplates
+import com.google.crypto.tink.KeysetHandle
 import com.google.crypto.tink.RegistryConfiguration
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
-class TinkCryptoManager(context: Context) : CryptoManager {
+class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
     private val keysetManager: AndroidKeysetManager
-    private val aead: Aead
+
+    private val m = Mutex()
+    @Volatile
+    private var aead: Aead
 
     init {
         AeadConfig.register()
@@ -24,6 +33,65 @@ class TinkCryptoManager(context: Context) : CryptoManager {
     override fun encrypt(plaintext: ByteArray, associatedData: ByteArray): ByteArray = aead.encrypt(plaintext, associatedData)
 
     override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray): ByteArray = aead.decrypt(ciphertext, associatedData)
+
+    override suspend fun rotate(store: EncryptedStore) = m.withLock {
+        withContext(Dispatchers.IO) {
+            promoteFreshKey()
+            retireStaleKey(store)
+            Unit
+        }
+    }
+
+    override suspend fun resumeRotation(store: EncryptedStore): Boolean = m.withLock {
+        withContext(Dispatchers.IO) { retireStaleKey(store) }
+    }
+
+    private fun promoteFreshKey() {
+        val prevIds = getAllKeyIds()
+        keysetManager.add(KeyTemplates.get(KEY_TEMPLATE))
+        val newKeyId = (getAllKeyIds() - prevIds).single()
+        keysetManager.setPrimary(newKeyId)
+        aead = buildAead()
+    }
+
+    private suspend fun retireStaleKey(store: EncryptedStore): Boolean {
+        val stale = getStaleKeyIds()
+        if (stale.isEmpty()) return false
+
+        stale.forEach { id ->
+            if (statusOf(id) == KeyStatus.DISABLED) keysetManager.enable(id)
+        }
+        aead = buildAead()
+
+        store.reEncryptAll(this)
+
+        stale.forEach { id -> keysetManager.disable(id) }
+        aead = buildAead()
+
+        try {
+            store.reEncryptAll(this)
+        } catch (t: Throwable) {
+            stale.forEach { id -> keysetManager.enable(id) }
+            aead = buildAead()
+            throw t
+        }
+
+        stale.forEach { id -> keysetManager.destroy(id) }
+
+        aead = buildAead()
+        return true
+    }
+
+    private fun statusOf(keyId: Int): KeyStatus = getEntries().first { it.id == keyId }.status
+
+    private fun getStaleKeyIds(): Set<Int> = getEntries().filter { !it.isPrimary && it.status != KeyStatus.DESTROYED }.map { it.id }.toSet()
+
+    private fun getAllKeyIds(): Set<Int> = getEntries().map { it.id }.toSet()
+
+    private fun getEntries(): List<KeysetHandle.Entry> {
+        val handle = keysetManager.keysetHandle
+        return (0 until handle.size()).map { handle.getAt(it) }
+    }
 
     private fun buildAead(): Aead = keysetManager.keysetHandle.getPrimitive(RegistryConfiguration.get(), Aead::class.java)
 
