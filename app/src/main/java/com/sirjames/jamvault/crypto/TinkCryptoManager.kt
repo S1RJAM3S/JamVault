@@ -69,7 +69,7 @@ class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
         aead = buildAead()
 
         try {
-            store.reEncryptAll(this)
+            store.verifyAll(this)
         } catch (t: Throwable) {
             stale.forEach { id -> keysetManager.enable(id) }
             aead = buildAead()
