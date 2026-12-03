@@ -17,6 +17,9 @@ class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
     private val keysetManager: AndroidKeysetManager
 
     private val m = Mutex()
+    // An Aead is a snapshot of the keyset when it was built,
+    // so it must be rebuilt after every keyset change
+    // @Volatile lets encrypt/decrypt read it without locking
     @Volatile
     private var aead: Aead
 
@@ -58,13 +61,17 @@ class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
         val stale = getStaleKeyIds()
         if (stale.isEmpty()) return false
 
+        // Ensure every stale key can still decrypt
+        // A crash earlier may have left some disabled but not destroyed
         stale.forEach { id ->
             if (statusOf(id) == KeyStatus.DISABLED) keysetManager.enable(id)
         }
         aead = buildAead()
 
+        // Re-encrypt everything under the primary key
         store.reEncryptAll(this)
 
+        // Disable stale keys, ensure that nothing needs them, then destroy
         stale.forEach { id -> keysetManager.disable(id) }
         aead = buildAead()
 
