@@ -28,9 +28,11 @@ data class CredentialSecret(
     val password: String,
     val notes: String = "",
 ) {
+    // No secrets here >:c
     override fun toString(): String = "CredentialSecrets(SirJames143)"
 }
 
+/** Input for creating or updating a credential */
 data class CredentialPayload(
     val id: CredentialId,
     val name: String,
