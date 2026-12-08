@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -40,4 +41,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
 
     implementation(libs.tink)
+    implementation(libs.room3.runtime)
+
+    ksp(libs.room3.compiler)
 }
