@@ -45,18 +45,16 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
         return rows.map { list -> list.map { it.toDomain() } }
     }
 
-    override fun observeHeader(id: CredentialId): Flow<CredentialHeader> = dao.observeHeader(id.value).map { it?.toDomain() }
+    override fun observeHeader(id: CredentialId): Flow<CredentialHeader?> = dao.observeHeader(id.value).map { it?.toDomain() }
 
     @OptIn(ExperimentalTime::class)
-    override suspend fun revealSecret(id: CredentialId): CredentialSecret {
-        withContext(dispatcher) {
+    override suspend fun revealSecret(id: CredentialId): CredentialSecret? = withContext(dispatcher) {
             val entity = dao.getById(id.value) ?: return@withContext null
             try {
                 mapper.toSecret(entity)
             } catch (e: GeneralSecurityException) {
                 throw CredentialUnreadableException(id, e)
             }
-        }
     }
 
     @OptIn(ExperimentalTime::class)

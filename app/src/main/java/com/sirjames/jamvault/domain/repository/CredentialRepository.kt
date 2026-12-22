@@ -17,14 +17,14 @@ interface CredentialRepository {
     fun observeHeaders(query: String = ""): Flow<List<CredentialHeader>>
 
     /** Query header for one credential; emits null if it does not exist or is deleted */
-    fun observeHeader(id: CredentialId): Flow<CredentialHeader>
+    fun observeHeader(id: CredentialId): Flow<CredentialHeader?>
 
     /**
      * Decrypts the secret of one credential; or return null if not exist
      *
      * @throws CredentialUnreadableException if decryption fails (tampering or lost key :<)
      */
-    suspend fun revealSecret(id: CredentialId): CredentialSecret
+    suspend fun revealSecret(id: CredentialId): CredentialSecret?
 
     /** CRUD */
     suspend fun save(payload: CredentialPayload)
