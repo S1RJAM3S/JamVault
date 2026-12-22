@@ -42,6 +42,8 @@ dependencies {
 
     implementation(libs.tink)
     implementation(libs.room3.runtime)
+    implementation(libs.hilt.android)
 
     ksp(libs.room3.compiler)
+    ksp(libs.hilt.android.compiler)
 }
