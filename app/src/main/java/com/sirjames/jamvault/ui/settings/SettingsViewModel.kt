@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
-    private val rotateKey: RotateKeyUseCase,
+    private val rotateKeyUseCase: RotateKeyUseCase,
     private val clipboardGuard: ClipboardGuard
 ) : ViewModel() {
 
@@ -39,7 +39,7 @@ class SettingsViewModel @Inject constructor(
                 error = null
             )
             try {
-                rotateKey()
+                rotateKeyUseCase()
                 val latest = mutableUiState.value as? UiState.Content ?: return@launch
                 mutableUiState.value = latest.copy(
                     isRotating = false,
