@@ -1,41 +1,66 @@
 package com.sirjames.jamvault.crypto
 
 import android.content.Context
+import android.security.keystore.KeyInfo
+import android.security.keystore.KeyProperties
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.security.KeyStore
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
+import javax.crypto.SecretKey
+import javax.crypto.SecretKeyFactory
 
 @RunWith(AndroidJUnit4::class)
 class TinkCryptoManagerTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    @OptIn(ExperimentalUuidApi::class)
-    private val suffix = Uuid.random().toString().replace("-", "").take(12)
-    private val keysetName = "test_keyset_$suffix"
-    private val prefFile = "test_keyset_prefs_$suffix"
-    private val masterKey = "test_master_key_$suffix"
-
-    private val data = "Here's a secret message 143".toByteArray()
-    private val ad = "row-1|password".toByteArray()
+    private val suffix = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
+    private val keysetName = "test_keyset_auth_$suffix"
+    private val prefFile = "test_keyset_auth_prefs_$suffix"
+    private val masterKeyAlias = "test_master_key_auth_$suffix"
 
     private fun newManager() = TinkCryptoManager(
-        context,
+        context = context,
         keysetName = keysetName,
         prefFile = prefFile,
-        masterKeyUri = "android-keystore://$masterKey"
+        masterKeyAlias = masterKeyAlias
     )
+
+    @Test
+    fun prepareForAuthentication_createsMasterKeyWithRequiredAuthenticationPolicy() = runBlocking {
+        newManager().prepareForAuthentication()
+
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val key = keyStore.getKey(masterKeyAlias, null) as? SecretKey
+        assertNotNull(key)
+
+        val info = SecretKeyFactory.getInstance(key!!.algorithm, "AndroidKeyStore")
+            .getKeySpec(key, KeyInfo::class.java) as KeyInfo
+        val expectedAuthenticators = KeyProperties.AUTH_BIOMETRIC_STRONG or
+                KeyProperties.AUTH_DEVICE_CREDENTIAL
+
+        assertTrue(info.isUserAuthenticationRequired)
+        assertEquals(expectedAuthenticators, info.userAuthenticationType)
+        assertEquals(65, info.userAuthenticationValidityDurationSeconds)
+    }
+
+    @Test(expected = VaultLockedException::class)
+    fun encrypt_whileSessionClosed_throws() {
+        newManager().encrypt("secret".toByteArray())
+    }
 
     @After
     fun clean() {
         context.deleteSharedPreferences(prefFile)
         runCatching {
-            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(masterKey)
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .deleteEntry(masterKeyAlias)
         }
     }
-
 }

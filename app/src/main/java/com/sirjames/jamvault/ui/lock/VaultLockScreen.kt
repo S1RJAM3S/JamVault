@@ -25,9 +25,12 @@ import androidx.fragment.app.FragmentActivity
 
 @Composable
 fun VaultLockScreen(
+    isPreparing: Boolean,
     isUnlocking: Boolean,
+    canAuthenticate: Boolean,
     sessionError: String?,
-    onAuthenticated: () -> Unit
+    onAuthenticated: () -> Unit,
+    onRetryPreparation: () -> Unit
 ) {
     val context = LocalContext.current
     val promptError = remember { mutableStateOf<String?>(null) }
@@ -56,54 +59,70 @@ fun VaultLockScreen(
             )
         }
 
-        Button(
-            enabled = !isUnlocking,
-            modifier = Modifier.padding(top = 24.dp),
-            onClick = {
-                promptError.value = null
-                val activity = context as? FragmentActivity
-                if (activity == null) {
-                    promptError.value = "Biometric authentication is unavailable in this activity :<"
-                    return@Button
+        if (isPreparing || isUnlocking) {
+            CircularProgressIndicator(modifier = Modifier.padding(top = 24.dp))
+            Text(
+                if (isPreparing) "Preparing secure storage..." else "Unlocking vault...",
+                modifier = Modifier.padding(top = 8.dp)
+            )
+        } else if (!canAuthenticate) {
+            Button(
+                modifier = Modifier.padding(top = 24.dp),
+                onClick = {
+                    promptError.value = null
+                    onRetryPreparation()
                 }
-
-                val manager = BiometricManager.from(activity)
-                if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
-                    promptError.value = "Set up a strong biometric or device screen lock to use JamVault :>"
-                    return@Button
-                }
-
-                val callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        promptError.value = errString.toString()
-                    }
-
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        promptError.value = null
-                        onAuthenticated()
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        promptError.value = "Authentication failed!!!"
-                    }
-                }
-
-                val prompt = BiometricPrompt(
-                    activity,
-                    ContextCompat.getMainExecutor(activity),
-                    callback
-                )
-                val promptInfo = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle("Unlock JamVault")
-                    .setSubtitle("Verify your identity to access your vault!")
-                    .setAllowedAuthenticators(authenticators)
-                    .build()
-                prompt.authenticate(promptInfo)
+            ) {
+                Text("Retry Setup :<")
             }
-        ) {
-            if (isUnlocking) {
-                CircularProgressIndicator()
-            } else {
+        } else {
+            Button(
+                modifier = Modifier.padding(top = 24.dp),
+                onClick = {
+                    promptError.value = null
+                    val activity = context as? FragmentActivity
+                    if (activity == null) {
+                        promptError.value = "Biometric authentication is unavailable in this activity :<"
+                        return@Button
+                    }
+
+                    val manager = BiometricManager.from(activity)
+                    if (manager.canAuthenticate(authenticators) != BiometricManager.BIOMETRIC_SUCCESS) {
+                        promptError.value = "Set up a strong biometric or device screen lock to use JamVault :<"
+                        return@Button
+                    }
+
+                    val callback = object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                            promptError.value = errString.toString()
+                        }
+
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            promptError.value = null
+                            onAuthenticated()
+                        }
+
+                        override fun onAuthenticationFailed() {
+                            promptError.value = "Authentication failed. Try again!"
+                        }
+                    }
+
+                    val prompt = BiometricPrompt(
+                        activity,
+                        ContextCompat.getMainExecutor(activity),
+                        callback
+                    )
+                    val promptInfo = BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("Unlock JamVault")
+                        .setSubtitle("Verify your identity to access your vault :D")
+                        .setAllowedAuthenticators(authenticators)
+                        .build()
+
+                    // This is intentionally a time-based Keystore authorization flow, not a
+                    // CryptoObject flow, because DEVICE_CREDENTIAL fallback is also supported.
+                    prompt.authenticate(promptInfo)
+                }
+            ) {
                 Text("Unlock")
             }
         }

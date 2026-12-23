@@ -1,10 +1,10 @@
 package com.sirjames.jamvault.ui.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,6 +32,8 @@ fun VaultNavHost(
     LaunchedEffect(isLocked) {
         if (isLocked) {
             if (hasUnlockedOnce) {
+                // Pop detail/edit/settings destinations so their ViewModels release any
+                // revealed secret state before the next authenticated session.
                 navController.popBackStack(LIST_ROUTE, inclusive = false)
             }
         } else {
@@ -41,9 +43,12 @@ fun VaultNavHost(
 
     if (isLocked) {
         VaultLockScreen(
+            isPreparing = sessionState.isPreparing,
             isUnlocking = sessionState.isUnlocking,
+            canAuthenticate = sessionState.canAuthenticate,
             sessionError = sessionState.error,
-            onAuthenticated = sessionViewModel::onAuthenticated
+            onAuthenticated = sessionViewModel::onAuthenticated,
+            onRetryPreparation = sessionViewModel::retryPreparation
         )
     } else {
         NavHost(navController = navController, startDestination = LIST_ROUTE) {

@@ -15,12 +15,21 @@ class TestCryptoManager : CryptoManager {
             .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
     }
 
-    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray): ByteArray = aead.encrypt(plaintext, associatedData)
+    override val isSessionOpen: Boolean = true
 
-    override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray): ByteArray = aead.decrypt(ciphertext, associatedData)
+    override suspend fun prepareForAuthentication() = Unit
+
+    override suspend fun openSession() = Unit
+
+    override fun closeSession() = Unit
+
+    override fun encrypt(plaintext: ByteArray, associatedData: ByteArray): ByteArray =
+        aead.encrypt(plaintext, associatedData)
+
+    override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray): ByteArray =
+        aead.decrypt(ciphertext, associatedData)
 }
 
-/** Simulating a tampered text */
 fun ByteArray.withLastbitFlipped(): ByteArray = copyOf().also {
     it[it.lastIndex] = (it[it.lastIndex].toInt() xor 1).toByte()
 }

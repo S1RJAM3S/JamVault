@@ -16,6 +16,8 @@ import com.sirjames.jamvault.domain.repository.CredentialUnreadableException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.security.GeneralSecurityException
 import javax.inject.Inject
@@ -35,6 +37,8 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
 
     private val mapper = CredentialMapper(crypto)
 
+    private val cryptoOperations = Mutex()
+
     override fun observeHeaders(query: String): Flow<List<CredentialHeader>> {
         val trimmed = query.trim()
         val rows = if (trimmed.isEmpty()) {
@@ -45,20 +49,23 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
         return rows.map { list -> list.map { it.toDomain() } }
     }
 
-    override fun observeHeader(id: CredentialId): Flow<CredentialHeader?> = dao.observeHeader(id.value).map { it?.toDomain() }
+    override fun observeHeader(id: CredentialId): Flow<CredentialHeader?> =
+        dao.observeHeader(id.value).map { it?.toDomain() }
 
     @OptIn(ExperimentalTime::class)
-    override suspend fun revealSecret(id: CredentialId): CredentialSecret? = withContext(dispatcher) {
+    override suspend fun revealSecret(id: CredentialId): CredentialSecret? = cryptoOperations.withLock {
+        withContext(dispatcher) {
             val entity = dao.getById(id.value) ?: return@withContext null
             try {
                 mapper.toSecret(entity)
-            } catch (e: GeneralSecurityException) {
-                throw CredentialUnreadableException(id, e)
+            } catch (error: GeneralSecurityException) {
+                throw CredentialUnreadableException(id, error)
             }
+        }
     }
 
     @OptIn(ExperimentalTime::class)
-    override suspend fun save(payload: CredentialPayload) {
+    override suspend fun save(payload: CredentialPayload) = cryptoOperations.withLock {
         withContext(dispatcher) {
             transactions.run {
                 val now = clock.now().toEpochMilliseconds()
@@ -68,11 +75,11 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
         }
     }
 
-    override suspend fun delete(id: CredentialId) {
+    override suspend fun delete(id: CredentialId) = cryptoOperations.withLock {
         dao.deleteById(id.value)
     }
 
-    override suspend fun reEncryptAll(crypto: CryptoManager) {
+    override suspend fun reEncryptAll(crypto: CryptoManager) = cryptoOperations.withLock {
         val rotationMapper = CredentialMapper(crypto)
         withContext(dispatcher) {
             transactions.run {
@@ -81,13 +88,13 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
         }
     }
 
-    override suspend fun verifyAll(crypto: CryptoManager) {
+    override suspend fun verifyAll(crypto: CryptoManager) = cryptoOperations.withLock {
         val verificationMapper = CredentialMapper(crypto)
         withContext(dispatcher) {
             dao.getAll().forEach(verificationMapper::verify)
         }
     }
 
-    // SQL Injection this >:D
-    private fun escapeLike(raw: String): String = raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    private fun escapeLike(raw: String): String =
+        raw.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 }

@@ -7,12 +7,11 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.os.PersistableBundle
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
-import androidx.core.content.edit
-import kotlin.uuid.ExperimentalUuidApi
-import kotlin.uuid.Uuid
 
 @Singleton
 class ClipboardGuard @Inject constructor(
@@ -28,10 +27,8 @@ class ClipboardGuard @Inject constructor(
         preferences.edit { putBoolean(KEY_AUTO_CLEAR, enabled) }
     }
 
-    @OptIn(ExperimentalUuidApi::class)
     fun copySecret(value: String) {
-        val token = Uuid.random().toString()
-        val label = "$CLIP_LABEL:$token"
+        val label = "$CLIP_LABEL:${UUID.randomUUID()}"
         val clip = ClipData.newPlainText(label, value).apply {
             description.extras = PersistableBundle().apply {
                 putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true)
@@ -41,19 +38,25 @@ class ClipboardGuard @Inject constructor(
 
         if (isAutoClearEnabled()) {
             handler.postDelayed({
-                val currentLabel = clipboard.primaryClipDescription?.label?.toString()
-                if (currentLabel == label) {
+                if (clipboard.primaryClipDescription?.label?.toString() == label) {
                     clipboard.clearPrimaryClip()
                 }
-            }, AUTO_CLEAR_DELAY_MILIS)
+            }, AUTO_CLEAR_DELAY_MILLIS)
         }
+    }
 
+    /** Clears only clipboard contents created by JamVault; never deletes another app's copy. */
+    fun clearIfOwned() {
+        val label = clipboard.primaryClipDescription?.label?.toString() ?: return
+        if (label.startsWith("$CLIP_LABEL:")) {
+            clipboard.clearPrimaryClip()
+        }
     }
 
     private companion object {
         const val PREFERENCES = "jamvault_security"
         const val KEY_AUTO_CLEAR = "clipboard_auto_clear"
         const val CLIP_LABEL = "JamVault"
-        const val AUTO_CLEAR_DELAY_MILIS = 30_000L
+        const val AUTO_CLEAR_DELAY_MILLIS = 30_000L
     }
 }
