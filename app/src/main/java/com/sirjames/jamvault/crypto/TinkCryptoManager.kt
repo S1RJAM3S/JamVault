@@ -13,7 +13,12 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
+class TinkCryptoManager(
+    context: Context,
+    keysetName: String = KEYSET_NAME,
+    prefFile: String = PREF_FILE,
+    masterKeyUri: String = MASTER_KEY_URI
+) : CryptoManager, KeyRotation {
     private val keysetManager: AndroidKeysetManager
 
     private val m = Mutex()
@@ -26,9 +31,9 @@ class TinkCryptoManager(context: Context) : CryptoManager, KeyRotation {
     init {
         AeadConfig.register()
         keysetManager = AndroidKeysetManager.Builder()
-            .withSharedPref(context.applicationContext, KEYSET_NAME, PREF_FILE)
+            .withSharedPref(context.applicationContext, keysetName, prefFile)
             .withKeyTemplate(KeyTemplates.get(KEY_TEMPLATE))
-            .withMasterKeyUri(MASTER_KEY_URI)
+            .withMasterKeyUri(masterKeyUri)
             .build()
         aead = buildAead()
     }
