@@ -12,7 +12,7 @@ interface CredentialDao {
 
     @Query("SELECT id, name, user, updatedAt FROM credentials " +
     "WHERE name LIKE '%' || :pattern || '%' ESCAPE '\\' " +
-    "OR user LIKE '%' || :pattern || '%' ESCAPE '\\ '" +
+    "OR user LIKE '%' || :pattern || '%' ESCAPE '\\'" +
     "ORDER BY name COLLATE NOCASE ASC")
     fun searchHeader(pattern: String): Flow<List<CredentialHeaderRow>>
 

@@ -45,6 +45,7 @@ dependencies {
     implementation(libs.hilt.android)
 
     testImplementation(libs.truth)
+    androidTestImplementation(libs.truth)
 
     ksp(libs.room3.compiler)
     ksp(libs.hilt.android.compiler)

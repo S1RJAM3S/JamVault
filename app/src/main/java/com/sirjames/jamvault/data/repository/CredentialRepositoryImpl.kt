@@ -61,7 +61,7 @@ class CredentialRepositoryImpl @OptIn(ExperimentalTime::class)
     override suspend fun save(payload: CredentialPayload) {
         withContext(dispatcher) {
             transactions.run {
-                val now = Clock.System.now().toEpochMilliseconds()
+                val now = clock.now().toEpochMilliseconds()
                 val createdAt = dao.getCreatedAt(payload.id.value) ?: now
                 dao.upsert(mapper.toEntity(payload, createdAt = createdAt, updatedAt = now))
             }
