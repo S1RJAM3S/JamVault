@@ -7,7 +7,6 @@ import com.sirjames.jamvault.domain.model.CredentialId
 import com.sirjames.jamvault.domain.model.CredentialPayload
 import com.sirjames.jamvault.domain.model.CredentialSecret
 import com.sirjames.jamvault.domain.repository.CredentialRepository
-import com.sirjames.jamvault.ui.settings.SettingsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -77,7 +76,7 @@ class EditCredentialViewModel @Inject constructor(
                 if (error is CancellationException) throw error
                 mutableUiState.value = current.copy(
                     isSaving = false,
-                    error = error.message ?: "Unable to save this credential."
+                    error = error.message ?: "Unable to save this credential :<"
                 )
             }
         }
@@ -88,12 +87,12 @@ class EditCredentialViewModel @Inject constructor(
             try {
                 val header = repository.observeHeader(credentialId).first()
                     ?: run {
-                        mutableUiState.value = UiState.Failure("Credential not found.")
+                        mutableUiState.value = UiState.Failure("Credential not found :<")
                         return@launch
                     }
                 val secret = repository.revealSecret(credentialId)
                     ?: run {
-                        mutableUiState.value = UiState.Failure("Credential not found.")
+                        mutableUiState.value = UiState.Failure("Credential not found :<")
                         return@launch
                     }
                 mutableUiState.value = UiState.Ready(
@@ -106,7 +105,7 @@ class EditCredentialViewModel @Inject constructor(
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 mutableUiState.value = UiState.Failure(
-                    error.message ?: "This credential could not be opened."
+                    error.message ?: "This credential could not be opened :<"
                 )
             }
         }

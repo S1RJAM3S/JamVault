@@ -50,7 +50,7 @@ class SettingsViewModel @Inject constructor(
                 val latest = mutableUiState.value as? UiState.Content ?: return@launch
                 mutableUiState.value = latest.copy(
                     isRotating = false,
-                    error = error.message ?: "Key rotation failed."
+                    error = error.message ?: "Key rotation failed :<"
                 )
             }
         }

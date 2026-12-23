@@ -8,7 +8,6 @@ import com.sirjames.jamvault.domain.model.CredentialId
 import com.sirjames.jamvault.domain.repository.CredentialRepository
 import com.sirjames.jamvault.domain.repository.CredentialUnreadableException
 import com.sirjames.jamvault.security.ClipboardGuard
-import com.sirjames.jamvault.ui.settings.SettingsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -62,7 +61,7 @@ class CredentialDetailViewModel @Inject constructor(
                 mutableUiState.value = UiState.Unreadable(current.header)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                mutableUiState.value = UiState.Failure(error.message ?: "Unable to reveal this credential.")
+                mutableUiState.value = UiState.Failure(error.message ?: "Unable to reveal this credential :<")
             }
         }
     }
@@ -79,7 +78,7 @@ class CredentialDetailViewModel @Inject constructor(
             clipboardGuard.copySecret(password)
             mutableUiState.value = current.copy(copied = true)
         } catch (error: Exception) {
-            mutableUiState.value = UiState.Failure(error.message ?: "Unable to copy the password.")
+            mutableUiState.value = UiState.Failure(error.message ?: "Unable to copy the password :<")
         }
     }
 
@@ -91,7 +90,7 @@ class CredentialDetailViewModel @Inject constructor(
                 mutableUiState.value = UiState.Deleted
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
-                mutableUiState.value = UiState.Failure(error.message ?: "Unable to delete this credential.")
+                mutableUiState.value = UiState.Failure(error.message ?: "Unable to delete this credential :<")
             }
         }
     }
