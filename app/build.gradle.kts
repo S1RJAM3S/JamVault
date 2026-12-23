@@ -35,6 +35,7 @@ android {
 
 dependencies {
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.material3)
     implementation(libs.material)
@@ -52,6 +53,7 @@ dependencies {
 
     testImplementation(libs.truth)
     androidTestImplementation(libs.truth)
+    debugImplementation(libs.androidx.compose.ui.tooling)
 
     ksp(libs.room3.compiler)
     ksp(libs.hilt.android.compiler)

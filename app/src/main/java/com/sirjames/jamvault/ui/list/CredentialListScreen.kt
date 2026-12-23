@@ -27,9 +27,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sirjames.jamvault.domain.model.CredentialHeader
+import com.sirjames.jamvault.domain.model.CredentialId
+import com.sirjames.jamvault.ui.theme.JamVaultTheme
+import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 @Composable
 fun CredentialListScreen(
@@ -41,6 +47,25 @@ fun CredentialListScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val query by viewModel.searchQuery.collectAsStateWithLifecycle()
 
+    CredentialListContent(
+        uiState = uiState,
+        query = query,
+        onQueryChange = viewModel::onSearchQueryChanged,
+        onAdd = onAdd,
+        onSettings = onSettings,
+        onOpen = onOpen
+    )
+}
+
+@Composable
+fun CredentialListContent(
+    uiState: CredentialListViewModel.UiState,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onAdd: () -> Unit,
+    onSettings: () -> Unit,
+    onOpen: (String) -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -63,26 +88,26 @@ fun CredentialListScreen(
         ) {
             OutlinedTextField(
                 value = query,
-                onValueChange = viewModel::onSearchQueryChanged,
+                onValueChange = onQueryChange,
                 modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
                 label = { Text("Search Credentials") },
                 singleLine = true
             )
 
-            when (val state = uiState) {
+            when (uiState) {
                 CredentialListViewModel.UiState.Loading -> Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) { CircularProgressIndicator() }
 
                 is CredentialListViewModel.UiState.Error -> Text(
-                    text = state.message,
+                    text = uiState.message,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(16.dp)
                 )
 
                 is CredentialListViewModel.UiState.Content -> {
-                    if (state.credentials.isEmpty()) {
+                    if (uiState.credentials.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
@@ -94,7 +119,7 @@ fun CredentialListScreen(
                             contentPadding = PaddingValues(bottom = 96.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(state.credentials, key = { it.id.value }) { credential ->
+                            items(uiState.credentials, key = { it.id.value }) { credential ->
                                 Card(
                                     modifier = Modifier.fillMaxWidth().clickable {
                                         onOpen(credential.id.value)
@@ -115,5 +140,36 @@ fun CredentialListScreen(
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalTime::class)
+@Preview(showBackground = true, name = "Credential List")
+@Composable
+private fun CredentialListScreenPreview() {
+    val credentials = listOf(
+        CredentialHeader(
+            id = CredentialId("1"),
+            name = "GitHub",
+            user = "S1RJAM3S",
+            updatedAt = Instant.fromEpochMilliseconds(1L)
+        ),
+        CredentialHeader(
+            id = CredentialId("143"),
+            name = "GitHub",
+            user = "Vamp",
+            updatedAt = Instant.fromEpochMilliseconds(143L)
+        )
+    )
+
+    JamVaultTheme {
+        CredentialListContent(
+            uiState = CredentialListViewModel.UiState.Content(credentials),
+            query = "",
+            onQueryChange = {},
+            onAdd = {},
+            onSettings = {},
+            onOpen = {}
+        )
     }
 }
