@@ -62,6 +62,6 @@ class VaultLockState @Inject constructor(
     }
 
     private companion object {
-        const val DEFAULT_LOCK_TIMEOUT_MILLIS = 60_000L
+        const val DEFAULT_LOCK_TIMEOUT_MILLIS = 600_000L
     }
 }
