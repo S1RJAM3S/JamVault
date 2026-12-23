@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
+    alias(libs.plugins.compose.compiler)
 }
 
 android {
@@ -35,6 +36,7 @@ android {
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.material3)
     implementation(libs.material)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
@@ -43,6 +45,10 @@ dependencies {
     implementation(libs.tink)
     implementation(libs.room3.runtime)
     implementation(libs.hilt.android)
+
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.compose.icons.extended)
+    implementation(platform(libs.androidx.compose.bom))
 
     testImplementation(libs.truth)
     androidTestImplementation(libs.truth)
