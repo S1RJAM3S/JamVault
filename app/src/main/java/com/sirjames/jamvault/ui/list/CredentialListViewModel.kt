@@ -24,11 +24,11 @@ class CredentialListViewModel @Inject constructor(
     repository: CredentialRepository
 ) : ViewModel() {
 
-    private val _searchQuery = MutableStateFlow("")
-    val searchQuery = _searchQuery.asStateFlow()
+    private val mutableSearchQuery = MutableStateFlow("")
+    val searchQuery = mutableSearchQuery.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-    val uiState = _searchQuery
+    val uiState = mutableSearchQuery
         .debounce(200.milliseconds)
         .distinctUntilChanged()
         .flatMapLatest { query ->
@@ -40,7 +40,7 @@ class CredentialListViewModel @Inject constructor(
 
 
     fun onSearchQueryChanged(query: String) {
-        _searchQuery.value = query
+        mutableSearchQuery.value = query
     }
 
     sealed interface UiState {
