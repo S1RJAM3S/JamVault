@@ -36,6 +36,10 @@ android {
     }
 }
 
+configurations.configureEach {
+    resolutionStrategy.force(libs.kotlin.metadata.jvm)
+}
+
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.compose.ui.tooling.preview)
