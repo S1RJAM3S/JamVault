@@ -9,6 +9,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.debounce
@@ -25,7 +26,7 @@ class CredentialListViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val mutableSearchQuery = MutableStateFlow("")
-    val searchQuery = mutableSearchQuery.asStateFlow()
+    val searchQuery: StateFlow<String> = mutableSearchQuery.asStateFlow()
 
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
     val uiState = mutableSearchQuery

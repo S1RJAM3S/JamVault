@@ -8,10 +8,12 @@ import com.sirjames.jamvault.domain.model.CredentialId
 import com.sirjames.jamvault.domain.repository.CredentialRepository
 import com.sirjames.jamvault.domain.repository.CredentialUnreadableException
 import com.sirjames.jamvault.security.ClipboardGuard
+import com.sirjames.jamvault.ui.settings.SettingsViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -24,7 +26,7 @@ class CredentialDetailViewModel @Inject constructor(
 
     private val credentialId = CredentialId(checkNotNull(savedStateHandle.get<String>(ARG_CREDENTIAL_ID)))
     private val mutableUiState = MutableStateFlow<UiState>(UiState.Loading)
-    val uiState = mutableUiState.asStateFlow()
+    val uiState: StateFlow<UiState> = mutableUiState.asStateFlow()
 
     private var isDeleted = false
 

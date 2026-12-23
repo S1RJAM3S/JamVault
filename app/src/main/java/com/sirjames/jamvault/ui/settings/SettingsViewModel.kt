@@ -8,6 +8,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -20,7 +21,7 @@ class SettingsViewModel @Inject constructor(
     private val mutableUiState = MutableStateFlow<UiState>(
         UiState.Content(autoClearClipboard = clipboardGuard.isAutoClearEnabled())
     )
-    val uiState = mutableUiState.asStateFlow()
+    val uiState: StateFlow<UiState> = mutableUiState.asStateFlow()
 
     fun setAutoClearClipboard(enabled: Boolean) {
         clipboardGuard.setAutoClearEnabled(enabled)
