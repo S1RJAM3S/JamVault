@@ -54,6 +54,7 @@ dependencies {
     testImplementation(libs.truth)
     androidTestImplementation(libs.truth)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    implementation(libs.androidx.biometric)
 
     ksp(libs.room3.compiler)
     ksp(libs.hilt.android.compiler)
