@@ -1,9 +1,11 @@
 package com.sirjames.jamvault.data.local
 
+import androidx.room3.Dao
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
 
+@Dao
 interface CredentialDao {
     @Query("SELECT id, name, user, updatedAt FROM credentials ORDER BY name COLLATE NOCASE ASC")
     fun observeAllHeaders(): Flow<List<CredentialHeaderRow>>

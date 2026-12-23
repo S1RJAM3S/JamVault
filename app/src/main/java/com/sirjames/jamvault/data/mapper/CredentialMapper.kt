@@ -26,7 +26,7 @@ class CredentialMapper(private val crypto: CryptoManager) {
             name = payload.name,
             user = payload.user,
             passwordCt = encrypt(id, Field.PASSWORD, payload.secret.password),
-            notesCt = encrypt(id, Field.NOTES, payload.secret.password),
+            notesCt = encrypt(id, Field.NOTES, payload.secret.notes),
             createdAt = createdAt,
             updatedAt = updatedAt,
         )

@@ -12,6 +12,8 @@ tink = "1.24.0"
 room = "3.0.3"
 hilt = "2.57.1"
 
+truth = "1.4.5"
+
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -25,6 +27,8 @@ room3-runtime = { group = "androidx.room3", name = "room3-runtime", version.ref 
 room3-compiler = { group = "androidx.room3", name = "room3-compiler", version.ref = "room" }
 hilt-android = { group = "com.google.dagger", name = "hilt-android", version.ref = "hilt" }
 hilt-android-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", version.ref = "hilt" }
+
+truth = { group = "com.google.truth", name = "truth", version.ref = "truth" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

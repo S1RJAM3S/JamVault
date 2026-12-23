@@ -44,6 +44,9 @@ dependencies {
     implementation(libs.room3.runtime)
     implementation(libs.hilt.android)
 
+    testImplementation(libs.truth)
+
     ksp(libs.room3.compiler)
     ksp(libs.hilt.android.compiler)
+    testImplementation(kotlin("test"))
 }
